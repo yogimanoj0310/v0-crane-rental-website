@@ -514,8 +514,8 @@ export default function CraneRentalPage() {
                     <Phone className="h-6 w-6 text-warning mt-1 flex-shrink-0" />
                     <div>
                       <h4 className="font-bold text-white mb-2">Phone Numbers</h4>
-                      <p className="text-zinc-300 mb-1">+91 98765 43210</p>
-                      <p className="text-zinc-300">+91 87654 32109</p>
+                      <p className="text-zinc-300 mb-1">+91 99594 70537</p>
+                      <p className="text-zinc-300">+91 96321 10699</p>
                     </div>
                   </div>
                 </CardContent>
@@ -527,7 +527,7 @@ export default function CraneRentalPage() {
                     <Mail className="h-6 w-6 text-warning mt-1 flex-shrink-0" />
                     <div>
                       <h4 className="font-bold text-white mb-2">Email</h4>
-                      <p className="text-zinc-300">info@saijyothiearthmovers.com</p>
+                      <p className="text-zinc-300">sjemguttur@gmial.com</p>
                     </div>
                   </div>
                 </CardContent>
@@ -593,7 +593,7 @@ export default function CraneRentalPage() {
             <div>
               <div className="flex items-center gap-2 mb-4">
                 <HardHat className="h-6 w-6 text-warning" />
-                <span className="text-xl font-bold text-white">SAI JYOTHI</span>
+                <span className="text-xl font-bold text-white">SAI JYOTHI EARTH MOVERS</span>
               </div>
               <p className="text-zinc-400 text-sm">
                 Professional heavy equipment rental services for all your construction needs.
@@ -624,15 +624,15 @@ export default function CraneRentalPage() {
                 <p className="text-zinc-400 text-sm">Crane Rental</p>
                 <p className="text-zinc-400 text-sm">JCB Rental</p>
                 <p className="text-zinc-400 text-sm">Road Roller</p>
-                <p className="text-zinc-400 text-sm">Construction Equipment</p>
+                <p className="text-zinc-400 text-sm">Hydra Rental</p>
               </div>
             </div>
 
             <div>
-              <h4 className="font-bold text-white mb-4">Contact</h4>
+              <h4 className="font-bold text-white mb-4"> Facing Site Issues Contact</h4>
               <div className="space-y-2">
-                <p className="text-zinc-400 text-sm">+91 98765 43210</p>
-                <p className="text-zinc-400 text-sm">info@saijyothi.com</p>
+                <p className="text-zinc-400 text-sm">+91 6301503742</p>
+                <p className="text-zinc-400 text-sm">yogimanoj0310@gmial.com</p>
                 <p className="text-zinc-400 text-sm">Penukonda, Andhra Pradesh</p>
               </div>
             </div>
