@@ -615,6 +615,12 @@ export default function CraneRentalPage() {
                 <a href="/booking" className="block text-zinc-400 hover:text-warning transition-colors text-sm">
                   Book Now
                 </a>
+                <a
+                  href="/auth/admin-signup"
+                  className="block text-warning hover:text-yellow-400 transition-colors text-sm font-semibold"
+                >
+                  Admin Login
+                </a>
               </div>
             </div>
 
