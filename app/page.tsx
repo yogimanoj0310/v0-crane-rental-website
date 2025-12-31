@@ -514,8 +514,8 @@ export default function CraneRentalPage() {
                     <Phone className="h-6 w-6 text-warning mt-1 flex-shrink-0" />
                     <div>
                       <h4 className="font-bold text-white mb-2">Phone Numbers</h4>
-                      <p className="text-zinc-300 mb-1">+91 99594 70537</p>
-                      <p className="text-zinc-300">+91 96321 10699</p>
+                      <p className="text-zinc-300 mb-1">+91 9959470537</p>
+                      <p className="text-zinc-300">+91 9632110699</p>
                     </div>
                   </div>
                 </CardContent>

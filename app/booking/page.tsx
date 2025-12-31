@@ -12,27 +12,42 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { CalendarIcon, HardHat, CheckCircle2 } from "lucide-react"
+import { CalendarIcon, HardHat, CheckCircle2, AlertCircle } from "lucide-react"
 import { format } from "date-fns"
 import { cn } from "@/lib/utils"
+import { createClient } from "@/lib/supabase/client"
 
-const bookingSchema = z.object({
-  fullName: z.string().min(2, "Full name must be at least 2 characters"),
-  phoneNumber: z.string().min(10, "Phone number must be at least 10 digits"),
-  email: z.string().email("Invalid email address").optional().or(z.literal("")),
-  equipmentType: z.string().min(1, "Please select equipment type"),
-  bookingDate: z.date({
-    required_error: "Please select a booking date",
-  }),
-  timeSlot: z.string().min(1, "Please select a time slot"),
-  message: z.string().optional(),
-})
+const bookingSchema = z
+  .object({
+    fullName: z.string().min(2, "Full name must be at least 2 characters"),
+    phoneNumber: z.string().min(10, "Phone number must be at least 10 digits"),
+    email: z.string().email("Invalid email address").optional().or(z.literal("")),
+    equipmentType: z.string().min(1, "Please select equipment type"),
+    startDate: z.date({
+      required_error: "Please select a start date",
+    }),
+    endDate: z.date({
+      required_error: "Please select an end date",
+    }),
+    startTime: z.string().min(1, "Please select a start time"),
+    endTime: z.string().min(1, "Please select an end time"),
+    projectLocation: z.string().min(3, "Project location must be at least 3 characters"),
+    projectType: z.string().optional(),
+    specialRequirements: z.string().optional(),
+  })
+  .refine((data) => data.endDate >= data.startDate, {
+    message: "End date must be after or equal to start date",
+    path: ["endDate"],
+  })
 
 type BookingFormData = z.infer<typeof bookingSchema>
 
 export default function BookingPage() {
   const [isSubmitted, setIsSubmitted] = useState(false)
-  const [date, setDate] = useState<Date>()
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [startDate, setStartDate] = useState<Date>()
+  const [endDate, setEndDate] = useState<Date>()
 
   const {
     register,
@@ -45,18 +60,41 @@ export default function BookingPage() {
   })
 
   const onSubmit = async (data: BookingFormData) => {
-    // Placeholder function for API call
-    console.log("Booking data:", data)
+    setIsSubmitting(true)
+    setSubmitError(null)
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000))
+    try {
+      const supabase = createClient()
 
-    setIsSubmitted(true)
-    reset()
-    setDate(undefined)
+      const { error } = await supabase.from("bookings").insert({
+        customer_name: data.fullName,
+        email: data.email || null,
+        phone: data.phoneNumber,
+        equipment_type: data.equipmentType,
+        start_date: format(data.startDate, "yyyy-MM-dd"),
+        end_date: format(data.endDate, "yyyy-MM-dd"),
+        start_time: data.startTime,
+        end_time: data.endTime,
+        project_location: data.projectLocation,
+        project_type: data.projectType || null,
+        special_requirements: data.specialRequirements || null,
+        status: "pending",
+      })
 
-    // Reset success message after 5 seconds
-    setTimeout(() => setIsSubmitted(false), 5000)
+      if (error) throw error
+
+      setIsSubmitted(true)
+      reset()
+      setStartDate(undefined)
+      setEndDate(undefined)
+
+      setTimeout(() => setIsSubmitted(false), 5000)
+    } catch (error) {
+      console.error("Error submitting booking:", error)
+      setSubmitError("Failed to submit booking. Please try again.")
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -95,6 +133,19 @@ export default function BookingPage() {
                 <div>
                   <h3 className="text-lg font-bold text-green-500 mb-1">Booking Request Sent!</h3>
                   <p className="text-zinc-300">Your booking request has been sent. We will contact you soon.</p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Error Message */}
+          {submitError && (
+            <Card className="mb-8 bg-red-500/10 border-red-500">
+              <CardContent className="p-6 flex items-center gap-4">
+                <AlertCircle className="h-8 w-8 text-red-500 flex-shrink-0" />
+                <div>
+                  <h3 className="text-lg font-bold text-red-500 mb-1">Submission Error</h3>
+                  <p className="text-zinc-300">{submitError}</p>
                 </div>
               </CardContent>
             </Card>
@@ -162,82 +213,193 @@ export default function BookingPage() {
                       <SelectValue placeholder="Select equipment type" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="crane">Crane</SelectItem>
-                      <SelectItem value="jcb">JCB</SelectItem>
-                      <SelectItem value="excavator">Excavator</SelectItem>
-                      <SelectItem value="loader">Loader</SelectItem>
-                      <SelectItem value="road-roller">Road Roller</SelectItem>
-                      <SelectItem value="other">Other</SelectItem>
+                      <SelectItem value="Crane">Crane</SelectItem>
+                      <SelectItem value="JCB">JCB</SelectItem>
+                      <SelectItem value="Excavator">Excavator</SelectItem>
+                      <SelectItem value="Loader">Loader</SelectItem>
+                      <SelectItem value="Road Roller">Road Roller</SelectItem>
+                      <SelectItem value="Other">Other</SelectItem>
                     </SelectContent>
                   </Select>
                   {errors.equipmentType && <p className="text-sm text-red-500">{errors.equipmentType.message}</p>}
                 </div>
 
-                {/* Booking Date */}
-                <div className="space-y-2">
-                  <Label className="text-white">
-                    Booking Date <span className="text-warning">*</span>
-                  </Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className={cn(
-                          "w-full justify-start text-left font-normal bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 hover:text-white",
-                          !date && "text-zinc-400",
-                        )}
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {date ? format(date, "PPP") : <span>Pick a date</span>}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0 bg-zinc-800 border-zinc-700">
-                      <Calendar
-                        mode="single"
-                        selected={date}
-                        onSelect={(selectedDate) => {
-                          setDate(selectedDate)
-                          if (selectedDate) {
-                            setValue("bookingDate", selectedDate)
-                          }
-                        }}
-                        disabled={(date) => date < new Date()}
-                        initialFocus
-                        className="bg-zinc-800 text-white"
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  {errors.bookingDate && <p className="text-sm text-red-500">{errors.bookingDate.message}</p>}
+                {/* Start Date and End Date */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-white">
+                      Start Date <span className="text-warning">*</span>
+                    </Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className={cn(
+                            "w-full justify-start text-left font-normal bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 hover:text-white",
+                            !startDate && "text-zinc-400",
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {startDate ? format(startDate, "PPP") : <span>Pick start date</span>}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0 bg-zinc-800 border-zinc-700">
+                        <Calendar
+                          mode="single"
+                          selected={startDate}
+                          onSelect={(selectedDate) => {
+                            setStartDate(selectedDate)
+                            if (selectedDate) {
+                              setValue("startDate", selectedDate)
+                            }
+                          }}
+                          disabled={(date) => date < new Date()}
+                          initialFocus
+                          className="bg-zinc-800 text-white"
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    {errors.startDate && <p className="text-sm text-red-500">{errors.startDate.message}</p>}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-white">
+                      End Date <span className="text-warning">*</span>
+                    </Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className={cn(
+                            "w-full justify-start text-left font-normal bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 hover:text-white",
+                            !endDate && "text-zinc-400",
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {endDate ? format(endDate, "PPP") : <span>Pick end date</span>}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0 bg-zinc-800 border-zinc-700">
+                        <Calendar
+                          mode="single"
+                          selected={endDate}
+                          onSelect={(selectedDate) => {
+                            setEndDate(selectedDate)
+                            if (selectedDate) {
+                              setValue("endDate", selectedDate)
+                            }
+                          }}
+                          disabled={(date) => date < new Date()}
+                          initialFocus
+                          className="bg-zinc-800 text-white"
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    {errors.endDate && <p className="text-sm text-red-500">{errors.endDate.message}</p>}
+                  </div>
                 </div>
 
-                {/* Time Slot */}
+                {/* Start Time and End Time */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="startTime" className="text-white">
+                      Start Time <span className="text-warning">*</span>
+                    </Label>
+                    <Select onValueChange={(value) => setValue("startTime", value)}>
+                      <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                        <SelectValue placeholder="Select start time" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="06:00">6:00 AM</SelectItem>
+                        <SelectItem value="07:00">7:00 AM</SelectItem>
+                        <SelectItem value="08:00">8:00 AM</SelectItem>
+                        <SelectItem value="09:00">9:00 AM</SelectItem>
+                        <SelectItem value="10:00">10:00 AM</SelectItem>
+                        <SelectItem value="11:00">11:00 AM</SelectItem>
+                        <SelectItem value="12:00">12:00 PM</SelectItem>
+                        <SelectItem value="13:00">1:00 PM</SelectItem>
+                        <SelectItem value="14:00">2:00 PM</SelectItem>
+                        <SelectItem value="15:00">3:00 PM</SelectItem>
+                        <SelectItem value="16:00">4:00 PM</SelectItem>
+                        <SelectItem value="17:00">5:00 PM</SelectItem>
+                        <SelectItem value="18:00">6:00 PM</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.startTime && <p className="text-sm text-red-500">{errors.startTime.message}</p>}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="endTime" className="text-white">
+                      End Time <span className="text-warning">*</span>
+                    </Label>
+                    <Select onValueChange={(value) => setValue("endTime", value)}>
+                      <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
+                        <SelectValue placeholder="Select end time" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="06:00">6:00 AM</SelectItem>
+                        <SelectItem value="07:00">7:00 AM</SelectItem>
+                        <SelectItem value="08:00">8:00 AM</SelectItem>
+                        <SelectItem value="09:00">9:00 AM</SelectItem>
+                        <SelectItem value="10:00">10:00 AM</SelectItem>
+                        <SelectItem value="11:00">11:00 AM</SelectItem>
+                        <SelectItem value="12:00">12:00 PM</SelectItem>
+                        <SelectItem value="13:00">1:00 PM</SelectItem>
+                        <SelectItem value="14:00">2:00 PM</SelectItem>
+                        <SelectItem value="15:00">3:00 PM</SelectItem>
+                        <SelectItem value="16:00">4:00 PM</SelectItem>
+                        <SelectItem value="17:00">5:00 PM</SelectItem>
+                        <SelectItem value="18:00">6:00 PM</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.endTime && <p className="text-sm text-red-500">{errors.endTime.message}</p>}
+                  </div>
+                </div>
+
+                {/* Project Location */}
                 <div className="space-y-2">
-                  <Label htmlFor="timeSlot" className="text-white">
-                    Time Slot <span className="text-warning">*</span>
+                  <Label htmlFor="projectLocation" className="text-white">
+                    Project Location <span className="text-warning">*</span>
                   </Label>
-                  <Select onValueChange={(value) => setValue("timeSlot", value)}>
+                  <Input
+                    id="projectLocation"
+                    placeholder="Enter project location (city, area)"
+                    className="bg-zinc-800 border-zinc-700 text-white"
+                    {...register("projectLocation")}
+                  />
+                  {errors.projectLocation && <p className="text-sm text-red-500">{errors.projectLocation.message}</p>}
+                </div>
+
+                {/* Project Type */}
+                <div className="space-y-2">
+                  <Label htmlFor="projectType" className="text-white">
+                    Project Type <span className="text-zinc-500">(optional)</span>
+                  </Label>
+                  <Select onValueChange={(value) => setValue("projectType", value)}>
                     <SelectTrigger className="bg-zinc-800 border-zinc-700 text-white">
-                      <SelectValue placeholder="Select time slot" />
+                      <SelectValue placeholder="Select project type" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="morning">Morning (6:00 AM - 12:00 PM)</SelectItem>
-                      <SelectItem value="afternoon">Afternoon (12:00 PM - 6:00 PM)</SelectItem>
-                      <SelectItem value="full-day">Full Day (6:00 AM - 6:00 PM)</SelectItem>
+                      <SelectItem value="Construction">Construction</SelectItem>
+                      <SelectItem value="Road Work">Road Work</SelectItem>
+                      <SelectItem value="Excavation">Excavation</SelectItem>
+                      <SelectItem value="Demolition">Demolition</SelectItem>
+                      <SelectItem value="Landscaping">Landscaping</SelectItem>
+                      <SelectItem value="Other">Other</SelectItem>
                     </SelectContent>
                   </Select>
-                  {errors.timeSlot && <p className="text-sm text-red-500">{errors.timeSlot.message}</p>}
                 </div>
 
-                {/* Message / Special Requirements */}
+                {/* Special Requirements */}
                 <div className="space-y-2">
-                  <Label htmlFor="message" className="text-white">
-                    Message / Special Requirements <span className="text-zinc-500">(optional)</span>
+                  <Label htmlFor="specialRequirements" className="text-white">
+                    Special Requirements <span className="text-zinc-500">(optional)</span>
                   </Label>
                   <Textarea
-                    id="message"
+                    id="specialRequirements"
                     placeholder="Enter any special requirements or additional information"
                     className="bg-zinc-800 border-zinc-700 text-white min-h-[120px]"
-                    {...register("message")}
+                    {...register("specialRequirements")}
                   />
                 </div>
 
@@ -245,8 +407,9 @@ export default function BookingPage() {
                 <Button
                   type="submit"
                   className="w-full bg-warning hover:bg-warning/90 text-black font-bold text-lg py-6"
+                  disabled={isSubmitting}
                 >
-                  Send Booking Request
+                  {isSubmitting ? "Submitting..." : "Send Booking Request"}
                 </Button>
 
                 <p className="text-xs text-zinc-400 text-center">
