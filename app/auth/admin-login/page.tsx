@@ -52,7 +52,7 @@ export default function AdminLoginPage() {
             </div>
             <CardTitle className="text-2xl text-white">Admin Login</CardTitle>
             <CardDescription className="text-zinc-400">
-              Enter your credentials to access the admin dashboard
+              Authorized personnel only - Enter your credentials to access the admin dashboard
             </CardDescription>
           </CardHeader>
           <CardContent>
