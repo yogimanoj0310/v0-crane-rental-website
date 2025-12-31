@@ -14,7 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { HardHat, CheckCircle2, Clock, Loader2, Phone, Mail, MessageCircle, Eye, LogOut } from "lucide-react"
-import { createClient } from "@/lib/supabase/client"
+import { createBrowserClient } from "@/lib/supabase/client"
 import { format } from "date-fns"
 import { useRouter } from "next/navigation"
 
@@ -52,7 +52,7 @@ export default function AdminDashboard() {
     setError(null)
 
     try {
-      const supabase = createClient()
+      const supabase = createBrowserClient()
 
       const { data, error } = await supabase.from("bookings").select("*").order("created_at", { ascending: false })
 
@@ -69,7 +69,7 @@ export default function AdminDashboard() {
 
   const handleStatusChange = async (id: string, newStatus: BookingStatus) => {
     try {
-      const supabase = createClient()
+      const supabase = createBrowserClient()
 
       const { error } = await supabase.from("bookings").update({ status: newStatus }).eq("id", id)
 
@@ -86,7 +86,7 @@ export default function AdminDashboard() {
 
   const handleLogout = async () => {
     try {
-      const supabase = createClient()
+      const supabase = createBrowserClient()
       await supabase.auth.signOut()
       router.push("/auth/admin-login")
       router.refresh()

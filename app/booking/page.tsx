@@ -15,7 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { CalendarIcon, HardHat, CheckCircle2, AlertCircle } from "lucide-react"
 import { format } from "date-fns"
 import { cn } from "@/lib/utils"
-import { createClient } from "@/lib/supabase/client"
+import { createBrowserClient } from "@/lib/supabase/client"
 
 const bookingSchema = z
   .object({
@@ -64,7 +64,7 @@ export default function BookingPage() {
     setSubmitError(null)
 
     try {
-      const supabase = createClient()
+      const supabase = createBrowserClient()
 
       const { error } = await supabase.from("bookings").insert({
         customer_name: data.fullName,
