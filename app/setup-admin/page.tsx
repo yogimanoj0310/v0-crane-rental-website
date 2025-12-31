@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { createBrowserClient } from "@/lib/supabase/client"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react"
@@ -9,43 +8,32 @@ import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react"
 export default function SetupAdminPage() {
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle")
   const [message, setMessage] = useState("")
-  const [credentials, setCredentials] = useState({ email: "", password: "" })
+
+  const adminEmail = "admin@credentials"
+  const adminPassword = "credentials"
 
   const createAdminAccount = async () => {
     setStatus("loading")
     setMessage("Creating admin account...")
 
-    const adminEmail = credentials.email || "admin@cranerentals.com"
-    const adminPassword = credentials.password || "Admin@2025"
-
     try {
-      const supabase = createBrowserClient()
-
-      // Create admin user
-      const { data, error } = await supabase.auth.signUp({
-        email: adminEmail,
-        password: adminPassword,
-        options: {
-          emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || `${window.location.origin}/admin`,
-        },
+      const response = await fetch("/api/create-admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: adminEmail, password: adminPassword }),
       })
 
-      if (error) {
-        if (error.message.includes("already registered")) {
-          setStatus("error")
-          setMessage("Admin account already exists! Use the credentials below to login.")
-          setCredentials({ email: adminEmail, password: adminPassword })
-        } else {
-          throw error
-        }
-      } else {
-        setStatus("success")
-        setMessage("Admin account created successfully!")
-        setCredentials({ email: adminEmail, password: adminPassword })
+      const result = await response.json()
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to create admin account")
       }
+
+      setStatus("success")
+      setMessage("Admin account created successfully with confirmed email!")
     } catch (error: any) {
       setStatus("error")
-      setMessage(`Error: ${error.message}`)
+      setMessage(error.message)
     }
   }
 
@@ -59,9 +47,19 @@ export default function SetupAdminPage() {
         <CardContent className="space-y-6">
           {status === "idle" && (
             <div className="space-y-4">
-              <p className="text-zinc-300 text-sm">
-                Click the button below to create an admin account with pre-configured credentials.
-              </p>
+              <div className="bg-zinc-800 border border-zinc-700 rounded-lg p-4 space-y-3">
+                <h3 className="font-semibold text-white mb-2">Admin Credentials:</h3>
+                <div className="space-y-2 text-sm">
+                  <div>
+                    <span className="text-zinc-400">Email:</span>
+                    <p className="text-warning font-mono">{adminEmail}</p>
+                  </div>
+                  <div>
+                    <span className="text-zinc-400">Password:</span>
+                    <p className="text-warning font-mono">{adminPassword}</p>
+                  </div>
+                </div>
+              </div>
               <Button
                 onClick={createAdminAccount}
                 className="w-full bg-warning hover:bg-warning/90 text-black font-semibold"
@@ -78,54 +76,40 @@ export default function SetupAdminPage() {
             </div>
           )}
 
-          {(status === "success" || (status === "error" && credentials.email)) && (
+          {status === "success" && (
             <div className="space-y-6">
               <div className="flex items-center space-x-3 text-green-500">
                 <CheckCircle2 className="h-6 w-6" />
-                <p className="font-semibold">Account Ready!</p>
+                <p className="font-semibold">Account Created Successfully!</p>
               </div>
 
               <div className="bg-zinc-800 border border-zinc-700 rounded-lg p-4 space-y-3">
                 <h3 className="font-semibold text-white mb-3">Your Admin Credentials:</h3>
-
                 <div className="space-y-2">
                   <div>
                     <p className="text-xs text-zinc-400 mb-1">Email:</p>
-                    <p className="text-warning font-mono text-sm bg-zinc-900 p-2 rounded">{credentials.email}</p>
+                    <p className="text-warning font-mono text-sm bg-zinc-900 p-2 rounded">{adminEmail}</p>
                   </div>
-
                   <div>
                     <p className="text-xs text-zinc-400 mb-1">Password:</p>
-                    <p className="text-warning font-mono text-sm bg-zinc-900 p-2 rounded">{credentials.password}</p>
+                    <p className="text-warning font-mono text-sm bg-zinc-900 p-2 rounded">{adminPassword}</p>
                   </div>
                 </div>
-
                 <div className="pt-3 border-t border-zinc-700">
-                  <p className="text-xs text-zinc-400">
-                    ⚠️ Save these credentials securely. You can change the password after logging in.
-                  </p>
+                  <p className="text-xs text-zinc-400">✅ Email is confirmed - you can login immediately!</p>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Button
-                  onClick={() => (window.location.href = "/auth/admin-login")}
-                  className="w-full bg-warning hover:bg-warning/90 text-black font-semibold"
-                >
-                  Go to Admin Login
-                </Button>
-                <Button
-                  onClick={() => (window.location.href = "/admin")}
-                  variant="outline"
-                  className="w-full border-zinc-700 text-white hover:bg-zinc-800"
-                >
-                  Go to Admin Dashboard
-                </Button>
-              </div>
+              <Button
+                onClick={() => (window.location.href = "/auth/admin-login")}
+                className="w-full bg-warning hover:bg-warning/90 text-black font-semibold"
+              >
+                Go to Admin Login
+              </Button>
             </div>
           )}
 
-          {status === "error" && !credentials.email && (
+          {status === "error" && (
             <div className="space-y-4">
               <div className="flex items-center space-x-3 text-red-500">
                 <AlertCircle className="h-6 w-6" />
